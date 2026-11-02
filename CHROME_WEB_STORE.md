@@ -84,7 +84,7 @@ Regenerate everything with `node scripts/screenshots.mjs`. Web assets (OG image,
 - Authentication information — *the user's own API keys, stored locally only.*
 - Website content — *text is inserted into text fields; page content is not collected.*
 
-**Privacy policy URL:** `https://talktype.app/extension/privacy` — publish the contents of `PRIVACY.md` there. Until that page is live, the store accepts the GitHub-rendered copy: `https://github.com/pibulus/talktype_extension/blob/main/PRIVACY.md`.
+**Privacy policy URL:** `https://talktype.app/extension/privacy` — live, and the only URL to use. The repo is private, so no GitHub-rendered copy exists any more; keep the page in sync with `PRIVACY.md` when it changes.
 
 ## Distribution
 

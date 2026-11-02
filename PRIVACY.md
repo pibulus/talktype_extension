@@ -58,4 +58,4 @@ TalkType has no relationship with any of these providers beyond calling their pu
 
 ## Contact
 
-Questions: open an issue at https://github.com/pibulus/talktype_extension or reach Pablo via https://talktype.app.
+Questions: reach Pablo at pibulus@gmail.com or https://talktype.app.
