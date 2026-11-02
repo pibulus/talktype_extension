@@ -17,15 +17,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ext = path.join(root, 'src');
 const out = path.join(root, 'store');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'talktype-shots-'));
-const ghost = fs.readFileSync(path.join(ext, 'icons/mic.svg'), 'utf8');
+const ghost = fs.readFileSync(path.join(ext, 'icons/ghost.svg'), 'utf8');
 
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif";
-const BG = `radial-gradient(circle at 50% 0%, rgba(255,214,229,.9), transparent 42%), linear-gradient(145deg,#fff8eb 0%,#fff1f7 44%,#fff9ec 100%)`;
+const BG = `radial-gradient(circle at 50% -10%, rgba(255,224,205,.9), transparent 46%), linear-gradient(180deg,#fffaf1 0%,#fff6e6 56%,#fff1e0 100%)`;
 
 const demoPage = `<!doctype html><html><head><meta charset="utf-8"><style>
   body{margin:0;font-family:${FONT};background:#f6f7fb;color:#202124}
   .top{height:56px;background:#fff;border-bottom:1px solid #e3e3e8;display:flex;align-items:center;padding:0 24px;font-weight:700;gap:12px}
-  .top span{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#ff5c9f,#f6b43d)}
+  .top span{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#ff82ca,#ffb060)}
   .compose{max-width:720px;margin:40px auto;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.08);padding:28px}
   .compose h2{margin:0 0 18px;font-size:20px}
   input,textarea{width:100%;box-sizing:border-box;border:1px solid #d9dbe3;border-radius:10px;padding:12px 14px;font:15px ${FONT};margin-bottom:14px}
@@ -80,10 +80,10 @@ async function capture(url, { width, height, prep, clip, fullPage = false } = {}
 async function compose(file, { size, headline, sub, image, imageWidth, layout = 'right', imageStyle = '' }) {
   const page = await ctx.newPage();
   await page.setViewportSize(size);
-  const frame = `border-radius:22px;box-shadow:0 30px 70px rgba(255,92,159,.28), 0 0 0 1.5px rgba(255,176,210,.7);${imageStyle}`;
+  const frame = `border-radius:22px;box-shadow:0 30px 70px rgba(30,23,20,.14), 0 0 0 1px rgba(30,23,20,.08);${imageStyle}`;
   const text = `<div style="max-width:${layout === 'top' ? '900px' : '440px'};${layout === 'top' ? 'text-align:center' : ''}">
-      <div style="font-size:${layout === 'top' ? 44 : 50}px;font-weight:900;color:#202432;letter-spacing:-1.4px;line-height:1.02">${headline}</div>
-      ${sub ? `<div style="font-size:${layout === 'top' ? 19 : 20}px;color:rgba(56,61,77,.82);margin-top:14px;line-height:1.45;font-weight:500">${sub}</div>` : ''}
+      <div style="font-size:${layout === 'top' ? 44 : 50}px;font-weight:800;color:#1e1714;letter-spacing:-1.4px;line-height:1.04">${headline}</div>
+      ${sub ? `<div style="font-size:${layout === 'top' ? 19 : 20}px;color:rgba(30,23,20,.66);margin-top:14px;line-height:1.5;font-weight:500">${sub}</div>` : ''}
     </div>`;
   const img = image ? `<img src="data:image/png;base64,${image}" style="width:${imageWidth}px;${frame}">` : '';
   const body =
@@ -199,9 +199,11 @@ async function tile(file, size, { ghostSize, title, tag, titleSize, tagSize, gap
   const page = await ctx.newPage();
   await page.setViewportSize(size);
   await page.setContent(`<html><body style="margin:0;width:${size.width}px;height:${size.height}px;display:flex;align-items:center;justify-content:center;gap:${gap}px;font-family:${FONT};background:${BG}">
-    ${ghost.replace('width="64" height="64"', `width="${ghostSize}" height="${ghostSize}"`)}
-    <div><div style="font-size:${titleSize}px;font-weight:900;color:#202432;letter-spacing:-2px;line-height:1">${title}</div>
-    <div style="font-size:${tagSize}px;font-weight:700;color:#d73374;margin-top:10px">${tag}</div></div></body></html>`);
+    ${ghost
+      .replace(/\s(?:width|height)="[^"]*"/g, '')
+      .replace('<svg ', `<svg style="width:${ghostSize}px;height:${ghostSize}px;flex:0 0 auto" `)}
+    <div><div style="font-size:${titleSize}px;font-weight:800;color:#1e1714;letter-spacing:-2px;line-height:1">${title}</div>
+    <div style="font-size:${tagSize}px;font-weight:600;color:#c2457f;margin-top:10px">${tag}</div></div></body></html>`);
   await page.screenshot({ path: path.join(out, file) });
   await page.close();
 }

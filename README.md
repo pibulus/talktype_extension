@@ -2,6 +2,8 @@
 
 Talk into any text box on the web. Click the ghost, say your thing, done.
 
+The same ghost lives in the Mac menu bar — see [TalkType for Mac](https://talktype.app/mac).
+
 TalkType is a Chrome extension that drops a mic button next to every text field it finds — Gmail, Slack, Notion, Discord, Reddit, ChatGPT, whatever. Hit record, speak, and the words land right where your cursor is. No overwriting, no account, no server in the middle.
 
 <img src="store/screenshot-1-inline.png" width="800" alt="A mail compose window with the TalkType ghost button beside each text field and a listening toast in the corner.">

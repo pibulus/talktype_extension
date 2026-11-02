@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TalkType — Voice to Text Anywhere",
   "short_name": "TalkType",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Talk into any text box on the web. Cloud, live, or fully offline transcription — your mic, your key, your words.",
   "homepage_url": "https://talktype.app",
   "minimum_chrome_version": "116",
@@ -77,7 +77,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "icons/mic.svg",
+        "icons/ghost.svg",
         "styles.css"
       ],
       "matches": [

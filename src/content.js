@@ -43,6 +43,26 @@ function adoptOrphanedButtons() {
   });
 }
 
+// ---------------------------------------------------------------------------
+// One ghost, one look. States paint a soft halo behind the mascot instead of
+// filling a tinted disc — the ghost already carries its own ink outline, so a
+// second ring made the button read as a muddy dot on pale pages.
+const TT_HALO = {
+  idle: '0 2px 6px rgba(30, 23, 20, 0.16)',
+  hover: '0 6px 16px rgba(30, 23, 20, 0.18), 0 0 0 4px rgba(255, 130, 202, 0.16)',
+  recording: '0 0 0 5px rgba(255, 96, 224, 0.16), 0 6px 18px rgba(255, 96, 224, 0.32)',
+  processing: '0 0 0 5px rgba(255, 176, 96, 0.18), 0 6px 18px rgba(255, 176, 96, 0.28)',
+  success: '0 0 0 5px rgba(84, 214, 187, 0.18), 0 6px 18px rgba(84, 214, 187, 0.28)',
+  error: '0 0 0 5px rgba(255, 130, 130, 0.16), 0 6px 18px rgba(255, 130, 130, 0.26)'
+};
+
+function paintGhostButton(button, state = 'idle') {
+  if (!button) return;
+  button.style.background = 'transparent';
+  button.style.border = 'none';
+  button.style.boxShadow = TT_HALO[state] || TT_HALO.idle;
+}
+
 // Settings changes reach open tabs without a reload
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync' && changes.smartModeEnabled) {
@@ -744,7 +764,7 @@ function addMicrophoneToInput(inputElement) {
   const micEmoji = "🎤";
 
   // Try to get the SVG icon URL
-  let micIconUrl = chrome.runtime.getURL('icons/mic.svg');
+  let micIconUrl = chrome.runtime.getURL('icons/ghost.svg');
   debugLog('TalkType: Microphone icon URL:', micIconUrl);
 
   // Whether we have a valid icon URL
@@ -760,27 +780,20 @@ function addMicrophoneToInput(inputElement) {
   micButton.style.position = 'absolute';
   micButton.style.zIndex = '5'; // Lower z-index to work better with page content
 
-  // Set background based on dark mode
-  if (isDarkMode) {
-    micButton.style.background = 'rgba(255, 92, 159, 0.2)'; // Slightly more visible in dark mode
-    micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-    micButton.dataset.darkMode = 'true'; // Mark as dark mode for later reference
-  } else {
-    micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-    micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-  }
-
+  // The ghost carries its own ink outline, so the button itself stays bare.
+  // A tinted disc behind it turned into a double outline on pale pages.
+  micButton.dataset.darkMode = isDarkMode ? 'true' : 'false';
+  micButton.style.background = 'transparent';
+  micButton.style.border = 'none';
   micButton.style.borderRadius = '50%';
   micButton.style.cursor = 'pointer';
-  micButton.style.width = '32px';
-  micButton.style.height = '32px';
-  micButton.style.padding = '3px';
+  micButton.style.width = '34px';
+  micButton.style.height = '34px';
+  micButton.style.padding = '1px';
   micButton.style.opacity = '1'; // Fully visible
   micButton.style.transform = 'scale(1)';
-  micButton.style.transition = 'transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.3s ease, background 0.2s ease, box-shadow 0.2s ease';
-  micButton.style.boxShadow = '0 1px 3px rgba(255, 92, 159, 0.3)'; // More subtle shadow
-  micButton.style.backdropFilter = 'blur(2px)';
-  micButton.style.webkitBackdropFilter = 'blur(2px)';
+  micButton.style.transition = 'transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.3s ease, box-shadow 0.2s ease';
+  micButton.style.boxShadow = TT_HALO.idle;
   micButton.style.display = 'block'; // Always visible
 
   // No animation by default - only on hover and recording
@@ -884,22 +897,12 @@ function addMicrophoneToInput(inputElement) {
 
   micButton.appendChild(recordingIndicator);
 
-  // Add more subtle TalkType branded hover effects
+  // Hover is a lift and a halo — never a repaint of the disc
   micButton.addEventListener('mouseenter', () => {
     micButton.style.opacity = '1';
     micButton.style.transform = 'scale(1.1)';
     micButton.style.animation = 'subtle-glow 2s infinite';
-
-    if (isDarkMode) {
-      micButton.style.background = 'rgba(255, 92, 159, 0.25)';
-      micButton.style.border = '1px solid rgba(255, 92, 159, 0.5)';
-      // No glow effect for dark mode - it's too harsh
-    } else {
-      micButton.style.background = 'rgba(255, 92, 159, 0.2)';
-      micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-      // Subtle glow for light mode only
-      micButton.style.boxShadow = '0 1px 4px rgba(255, 92, 159, 0.3)';
-    }
+    paintGhostButton(micButton, 'hover');
   });
 
   micButton.addEventListener('mouseleave', () => {
@@ -908,16 +911,7 @@ function addMicrophoneToInput(inputElement) {
       micButton.style.opacity = '1';
       micButton.style.transform = 'scale(1)';
       micButton.style.animation = 'none';
-
-      if (isDarkMode) {
-        micButton.style.background = 'rgba(255, 92, 159, 0.2)';
-        micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-      } else {
-        micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-        micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-      }
-
-      micButton.style.boxShadow = '0 1px 3px rgba(255, 92, 159, 0.3)';
+      paintGhostButton(micButton, 'idle');
       // We keep the button visible at all times
     }
   });
@@ -925,12 +919,10 @@ function addMicrophoneToInput(inputElement) {
   micButton.addEventListener('mousedown', (event) => {
     event.preventDefault();
     micButton.style.transform = 'scale(0.95)';
-    micButton.style.boxShadow = '0 0 2px rgba(0,0,0,0.1)';
   });
 
   micButton.addEventListener('mouseup', () => {
     micButton.style.transform = 'scale(1.1)';
-    micButton.style.boxShadow = '0 2px 6px rgba(0,0,0,0.15)';
   });
 
   // Add click event to microphone button - simplified but robust
@@ -970,15 +962,7 @@ function addMicrophoneToInput(inputElement) {
         // Update button appearance to processing state - more subtle
         micButton.style.animation = 'subtle-glow 2s infinite';
 
-        if (micButton.dataset.darkMode === 'true') {
-          micButton.style.background = 'rgba(52, 168, 83, 0.25)'; // Green processing color for dark mode
-          micButton.style.border = '1px solid rgba(52, 168, 83, 0.4)';
-        } else {
-          micButton.style.background = 'rgba(52, 168, 83, 0.2)'; // Green processing color for light mode
-          micButton.style.border = '1px solid rgba(52, 168, 83, 0.35)';
-        }
-
-        micButton.style.boxShadow = '0 1px 4px rgba(52, 168, 83, 0.3)';
+        paintGhostButton(micButton, 'processing');
 
         // Get the recording indicator
         const recordingIndicator = micButton.querySelector('.audio-to-text-recording-indicator');
@@ -999,15 +983,7 @@ function addMicrophoneToInput(inputElement) {
         // Update visual state - more subtle when recording
         micButton.style.animation = 'subtle-glow 1.5s infinite';
 
-        if (isDarkMode) {
-          micButton.style.background = 'rgba(255, 92, 138, 0.25)'; // Softer pink for dark mode
-          micButton.style.border = '1px solid rgba(255, 92, 138, 0.4)';
-        } else {
-          micButton.style.background = 'rgba(255, 92, 138, 0.2)'; // Softer pink for light mode
-          micButton.style.border = '1px solid rgba(255, 92, 138, 0.35)';
-        }
-
-        micButton.style.boxShadow = '0 1px 4px rgba(255, 92, 138, 0.3)';
+        paintGhostButton(micButton, 'recording');
 
         // Get the recording indicator and show it
         const recordingIndicator = micButton.querySelector('.audio-to-text-recording-indicator');
@@ -1055,13 +1031,7 @@ function addMicrophoneToInput(inputElement) {
           showStatusNotification('Error starting recording: ' + error.message, 'error');
 
           // Reset button appearance
-          if (micButton.dataset.darkMode === 'true') {
-            micButton.style.background = 'rgba(255, 92, 159, 0.2)';
-            micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-          } else {
-            micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-            micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-          }
+          paintGhostButton(micButton, 'idle');
 
           // Hide the recording indicator
           const recordingIndicator = micButton.querySelector('.audio-to-text-recording-indicator');
@@ -1079,15 +1049,8 @@ function addMicrophoneToInput(inputElement) {
         micButton.style.transform = 'scale(1)';
         micButton.style.animation = 'none';
 
-        if (micButton.dataset.darkMode === 'true') {
-          micButton.style.background = 'rgba(255, 92, 159, 0.2)';
-          micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-        } else {
-          micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-          micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-        }
+        paintGhostButton(micButton, 'idle');
 
-        micButton.style.boxShadow = '0 1px 3px rgba(255, 92, 159, 0.3)';
       }, 500);
     }
   };
@@ -1195,14 +1158,7 @@ function resetRecordingIndicators() {
     if (micButton) {
       micButton.style.animation = 'none';
       micButton.style.transform = 'scale(1)';
-      if (micButton.dataset.darkMode === 'true') {
-        micButton.style.background = 'rgba(255, 92, 159, 0.2)';
-        micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-      } else {
-        micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-        micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-      }
-      micButton.style.boxShadow = '0 1px 3px rgba(255, 92, 159, 0.3)';
+      paintGhostButton(micButton, 'idle');
       micButton.style.filter = 'none';
     }
   });
@@ -1796,13 +1752,13 @@ function positionMicButton(inputElement, micButton) {
     right = window.innerWidth - (inputRect.right - padding);
   } else {
     // For regular inputs, position at vertically centered on right side
-    top = inputRect.top + (inputRect.height - 28) / 2; // Center vertically (button is 28px)
+    top = inputRect.top + (inputRect.height - 34) / 2; // Center vertically (button is 34px)
     right = window.innerWidth - (inputRect.right - padding);
 
     // For small inputs, ensure the button doesn't overflow
-    if (inputRect.height < 28) {
+    if (inputRect.height < 34) {
       // Adjust to be centered on the input's height
-      top = inputRect.top + (inputRect.height - 28) / 2;
+      top = inputRect.top + (inputRect.height - 34) / 2;
     }
 
     // For messaging apps with chat boxes (often at bottom of screen)
@@ -1955,12 +1911,10 @@ async function startRecordingCore(targetInput, indicator) {
           }, 500);
         }
 
-        // Add more prominent TalkType branded recording state
+        // Listening — the ghost glows, the page stays clean
         micButton.style.opacity = '1';
-        micButton.style.background = 'rgba(255, 64, 129, 0.2)';
-        micButton.style.border = '1px solid rgba(255, 64, 129, 0.4)';
-        micButton.style.boxShadow = '0 2px 8px rgba(255, 64, 129, 0.35)';
-        micButton.style.filter = 'drop-shadow(0 0 4px rgba(255, 64, 129, 0.4))';
+        paintGhostButton(micButton, 'recording');
+        micButton.style.filter = 'drop-shadow(0 0 5px rgba(255, 96, 224, 0.35))';
       }
     }
 
@@ -2045,9 +1999,7 @@ async function startRecordingCore(targetInput, indicator) {
       if (micButton) {
         micButton.style.animation = '';
         micButton.style.opacity = '1';
-        micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-        micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-        micButton.style.boxShadow = '0 2px 6px rgba(255, 92, 159, 0.4)';
+        paintGhostButton(micButton, 'idle');
         micButton.style.filter = 'none';
       }
     }
@@ -2123,15 +2075,8 @@ async function stopRecording() {
       // Update the parent button styling to show processing state
       const micButton = indicator.parentElement;
       if (micButton) {
-        if (micButton.dataset.darkMode === 'true') {
-          micButton.style.background = 'rgba(52, 168, 83, 0.25)'; // Green processing color for dark mode
-          micButton.style.border = '1px solid rgba(52, 168, 83, 0.4)';
-        } else {
-          micButton.style.background = 'rgba(52, 168, 83, 0.2)'; // Green processing color for light mode
-          micButton.style.border = '1px solid rgba(52, 168, 83, 0.35)';
-        }
+        paintGhostButton(micButton, 'processing');
 
-        micButton.style.boxShadow = '0 1px 4px rgba(52, 168, 83, 0.3)';
 
         // Add a subtle pulse animation during processing
         micButton.style.animation = 'subtle-glow 1.5s infinite';
@@ -2250,15 +2195,8 @@ async function stopRecording() {
         micButton.style.transform = 'scale(1)';
         micButton.style.opacity = '1';
 
-        if (micButton.dataset.darkMode === 'true') {
-          micButton.style.background = 'rgba(255, 92, 159, 0.2)';
-          micButton.style.border = '1px solid rgba(255, 92, 159, 0.4)';
-        } else {
-          micButton.style.background = 'rgba(255, 92, 159, 0.15)';
-          micButton.style.border = '1px solid rgba(255, 92, 159, 0.3)';
-        }
+        paintGhostButton(micButton, 'idle');
 
-        micButton.style.boxShadow = '0 1px 3px rgba(255, 92, 159, 0.3)';
         micButton.style.filter = 'none';
       }
     });
@@ -2289,67 +2227,68 @@ function ensureNotificationStyles() {
   styleEl.textContent = `
     .audio-to-text-notification {
       position: fixed; top: 20px; right: 20px; z-index: 2147483646;
-      display: flex; align-items: flex-start; gap: 10px;
+      display: flex; align-items: flex-start; gap: 11px;
       max-width: 360px; padding: 14px 16px; border-radius: 18px;
-      font: 600 15px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #202432; letter-spacing: 0;
-      background: rgba(255, 250, 244, 0.94);
-      border: 2px solid rgba(255, 92, 159, 0.35);
-      box-shadow: 0 14px 40px rgba(255, 92, 159, 0.22), 0 0 0 4px rgba(255, 255, 255, 0.5);
+      font: 600 15px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #1e1714; letter-spacing: 0;
+      background: rgba(255, 252, 245, 0.96);
+      border: 1px solid rgba(30, 23, 20, 0.10);
+      box-shadow: 0 18px 44px rgba(30, 23, 20, 0.14);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       opacity: 0; transform: translateY(-16px) scale(0.97);
       transition: opacity 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
       pointer-events: all; box-sizing: border-box; text-align: left;
     }
     .audio-to-text-notification.talktype-in { opacity: 1; transform: translateY(0) scale(1); }
-    .audio-to-text-notification-recording { border-color: rgba(255, 92, 159, 0.7); animation: talktype-listen-pulse 2s infinite; }
-    .audio-to-text-notification-success { border-color: rgba(84, 214, 187, 0.8); }
-    .audio-to-text-notification-error { border-color: rgba(231, 76, 90, 0.7); }
-    .audio-to-text-notification-processing { border-color: rgba(246, 164, 58, 0.8); }
+    .audio-to-text-notification-recording { border-color: rgba(255, 130, 202, 0.55); animation: talktype-listen-pulse 2s infinite; }
+    .audio-to-text-notification-success { border-color: rgba(43, 181, 154, 0.45); }
+    .audio-to-text-notification-error { border-color: rgba(168, 65, 47, 0.40); }
+    .audio-to-text-notification-processing { border-color: rgba(255, 176, 96, 0.60); }
     .talktype-notification-icon {
-      flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+      flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 15px; color: #fff;
-      background: linear-gradient(135deg, #ff5c9f 0%, #ff8f70 55%, #f6b43d 100%);
-      box-shadow: 0 4px 10px rgba(255, 92, 159, 0.3);
+      font-size: 14px; color: #fff;
+      background: linear-gradient(135deg, #ff82ca 0%, #ffb060 100%);
+      box-shadow: 0 4px 10px rgba(255, 130, 202, 0.24);
     }
-    .audio-to-text-notification-success .talktype-notification-icon { background: linear-gradient(135deg, #54d6bb, #7ee8c9); }
-    .audio-to-text-notification-error .talktype-notification-icon { background: linear-gradient(135deg, #e74c5a, #ff8f70); }
+    .audio-to-text-notification-success .talktype-notification-icon { background: linear-gradient(135deg, #35c9a8, #2bb59a); }
+    .audio-to-text-notification-error .talktype-notification-icon { background: linear-gradient(135deg, #b8563f, #a8412f); }
     .audio-to-text-notification-processing .talktype-notification-icon { animation: talktype-spin 1.2s linear infinite; }
     .audio-to-text-notification-recording .talktype-notification-icon { animation: talktype-breathe 1.4s ease-in-out infinite; }
     .talktype-notification-body { flex: 1 1 auto; min-width: 0; }
     .talktype-notification-message { display: block; }
-    .talktype-notification-hint { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: rgba(56, 61, 77, 0.72); }
+    .talktype-notification-hint { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: rgba(30, 23, 20, 0.60); }
     .talktype-notification-caption {
-      display: block; margin-top: 8px; padding: 8px 10px; border-radius: 10px;
-      font-size: 13px; font-weight: 500; font-style: italic; color: #202432;
-      background: rgba(255, 92, 159, 0.08); border: 1px dashed rgba(255, 92, 159, 0.35);
+      display: block; margin-top: 9px; padding: 8px 10px; border-radius: 11px;
+      font-size: 13px; font-weight: 500; font-style: italic; color: #1e1714;
+      background: rgba(255, 130, 202, 0.07); border: 1px dashed rgba(255, 130, 202, 0.30);
       max-height: 72px; overflow: hidden;
     }
     .talktype-notification-action {
-      margin-top: 8px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+      margin-top: 9px; padding: 7px 13px; border-radius: 999px; cursor: pointer;
       font: 700 12px/1 inherit; font-family: inherit; color: #fff; border: none;
-      background: linear-gradient(135deg, #ff5c9f 0%, #ff8f70 55%, #f6b43d 100%);
-      box-shadow: 0 4px 10px rgba(255, 92, 159, 0.28);
+      background: linear-gradient(135deg, #ff82ca 0%, #ffb060 100%);
+      box-shadow: 0 5px 12px rgba(255, 130, 202, 0.24);
     }
-    .talktype-notification-action:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .talktype-notification-action:hover { filter: brightness(1.04); transform: translateY(-1px); }
     .talktype-notification-close {
       flex: 0 0 auto; background: transparent; border: none; cursor: pointer;
       width: 24px; height: 24px; margin: -2px -4px 0 0; padding: 0; border-radius: 50%;
-      color: rgba(32, 36, 50, 0.55); font: 400 20px/24px inherit; font-family: inherit;
+      color: rgba(30, 23, 20, 0.45); font: 400 20px/24px inherit; font-family: inherit;
     }
-    .talktype-notification-close:hover { background: rgba(255, 92, 159, 0.12); color: #d73374; }
+    .talktype-notification-close:hover { background: rgba(30, 23, 20, 0.06); color: #1e1714; }
     @keyframes talktype-listen-pulse {
-      0%, 100% { box-shadow: 0 14px 40px rgba(255, 92, 159, 0.22), 0 0 0 4px rgba(255, 255, 255, 0.5); }
-      50% { box-shadow: 0 14px 40px rgba(255, 92, 159, 0.38), 0 0 0 6px rgba(255, 92, 159, 0.12); }
+      0%, 100% { box-shadow: 0 18px 44px rgba(30, 23, 20, 0.14); }
+      50% { box-shadow: 0 18px 44px rgba(30, 23, 20, 0.14), 0 0 0 4px rgba(255, 130, 202, 0.14); }
     }
     @keyframes talktype-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
     @keyframes talktype-spin { to { transform: rotate(360deg); } }
     @media (prefers-color-scheme: dark) {
-      .audio-to-text-notification { background: rgba(32, 30, 40, 0.94); color: #fff5f9; border-color: rgba(255, 92, 159, 0.45); }
-      .talktype-notification-hint { color: rgba(255, 245, 249, 0.68); }
-      .talktype-notification-caption { color: #fff5f9; background: rgba(255, 92, 159, 0.14); }
-      .talktype-notification-close { color: rgba(255, 245, 249, 0.6); }
+      .audio-to-text-notification { background: rgba(34, 26, 22, 0.96); color: #fff6e6; border-color: rgba(255, 246, 230, 0.14); box-shadow: 0 18px 44px rgba(12, 9, 8, 0.5); }
+      .talktype-notification-hint { color: rgba(255, 246, 230, 0.62); }
+      .talktype-notification-caption { color: #fff6e6; background: rgba(255, 130, 202, 0.12); border-color: rgba(255, 130, 202, 0.32); }
+      .talktype-notification-close { color: rgba(255, 246, 230, 0.55); }
+      .talktype-notification-close:hover { background: rgba(255, 246, 230, 0.08); color: #fff6e6; }
     }
   `;
   (document.head || document.documentElement).appendChild(styleEl);

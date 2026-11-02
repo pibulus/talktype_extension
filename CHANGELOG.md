@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0 — one mascot, one palette
+
+### Redesigned
+- **The real ghost.** Every icon, the popup, the welcome tour and the in-page button now use the same mascot as TalkType for Mac and talktype.app. The old speech-bubble ghost is gone.
+- **Warm paper instead of pink wash.** Cream `#fff6e6`, warm ink `#1e1714` and one peach gradient, the same tokens the Mac app runs on. Cards are solid cream, not translucent white.
+- **The ghost button lost its disc.** It used to sit in a tinted circle, which read as a muddy second outline on pale pages. Now the mascot stands on its own with a soft halo that brightens while listening.
+- Marketing assets regenerated from the live UI (`store/`), including the store tiles and OG image.
+
+### Under the hood
+- `scripts/make-icons.mjs` renders the icon set from `icons/ghost.svg`, so the mascot has one source of truth.
+- In-page button states (idle, hover, listening, processing) come from one paint function instead of five copies of a light/dark colour branch.
+
 ## 1.8.0 — Chrome Web Store ready
 
 ### New

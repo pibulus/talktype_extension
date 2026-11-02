@@ -8,23 +8,19 @@
 .audio-to-text-mic-button {
   position: absolute;
   z-index: 5;
-  background: rgba(255, 92, 159, 0.15);
-  border: 1.5px solid rgba(255, 92, 159, 0.3);
+  background: transparent;
+  border: none;
   border-radius: 50%;
   cursor: pointer;
-  width: 32px;
-  height: 32px;
-  padding: 3px;
+  width: 34px;
+  height: 34px;
+  padding: 1px;
   opacity: 1;
   transform: scale(1);
   transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28),
               opacity 0.3s ease,
-              background 0.2s ease,
-              box-shadow 0.3s ease,
-              border-color 0.2s ease;
-  box-shadow: 0 2px 8px rgba(255, 92, 159, 0.3);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+              box-shadow 0.3s ease;
+  box-shadow: 0 2px 6px rgba(30, 23, 20, 0.16);
 }
 
 .audio-to-text-mic-button:focus:not(:focus-visible) {
@@ -32,23 +28,21 @@
 }
 
 .audio-to-text-mic-button:focus-visible {
-  outline: 2px solid #ff5c9f;
+  outline: 2px solid #1e1714;
   outline-offset: 2px;
 }
 
 .audio-to-text-mic-button:hover {
   transform: scale(1.12);
-  background: rgba(255, 92, 159, 0.22);
-  border-color: rgba(255, 92, 159, 0.5);
   box-shadow:
-    0 4px 12px rgba(255, 92, 159, 0.35),
-    0 0 0 3px rgba(255, 92, 159, 0.08);
+    0 6px 16px rgba(30, 23, 20, 0.18),
+    0 0 0 4px rgba(255, 130, 202, 0.16);
   animation: subtle-glow 2s infinite;
 }
 
 .audio-to-text-mic-button:active {
   transform: scale(0.92);
-  box-shadow: 0 1px 4px rgba(255, 92, 159, 0.3);
+  box-shadow: 0 1px 4px rgba(30, 23, 20, 0.18);
 }
 
 .audio-to-text-mic-button img {
