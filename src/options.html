@@ -7,9 +7,8 @@
   <link rel="icon" href="icons/ghost/ghost-32.png">
   <link rel="stylesheet" href="brand.css">
   <style>
-    .section.muted { opacity: 0.55; }
     #custom-style { margin-top: 12px; display: none; }
-    .brand-row { margin-bottom: 6px; }
+    .brand-row { margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -18,14 +17,14 @@
       <span class="brand-mark"><img src="icons/ghost/ghost-128.png" alt=""></span>
       <div>
         <h1>TalkType Settings</h1>
-        <p class="tagline">Everything saves as you change it. No save buttons, no drama.</p>
+        <p class="tagline">Changes save instantly.</p>
       </div>
     </div>
 
     <div class="card panel">
       <div class="section">
         <div class="kicker">Engine</div>
-        <p>How should your voice become text?</p>
+        <p>Choose a transcription engine.</p>
         <div id="engine-picker"></div>
         <div id="key-field" style="margin-top: 16px;"></div>
         <div id="offline-model" style="margin-top: 16px; display: none;"></div>
@@ -33,17 +32,17 @@
 
       <div class="section" id="style-card">
         <div class="kicker">Output style</div>
-        <p id="style-note">Pick a voice. Cloud only — Live and Private always give you the clean version.</p>
+        <p id="style-note">Cloud engine only. Quick, Turbo, Live, and Private always return clean text.</p>
         <div class="style-grid" id="style-grid"></div>
         <div id="custom-style">
-          <textarea id="custom-prompt" rows="2" data-talktype-ignore placeholder="Your instructions — e.g. translate into Spanish, or bullet points only"></textarea>
-          <div class="field-note" id="custom-note">Applied after transcription. Short and bossy works best.</div>
+          <textarea id="custom-prompt" rows="2" data-talktype-ignore placeholder="Instructions applied after transcription, e.g. translate to Spanish, or bullet points only"></textarea>
+          <div class="field-note" id="custom-note">Applied after transcription. Short and direct works best.</div>
         </div>
       </div>
 
       <div class="section">
-        <div class="kicker">Your words</div>
-        <p>Names, brands, slang — anything the models keep getting wrong. Spelled your way, every time.</p>
+        <div class="kicker">Custom vocabulary</div>
+        <p>Names, brands, and slang spelled right every time.</p>
         <div id="words"></div>
       </div>
 
@@ -55,35 +54,57 @@
       <div class="section">
         <div class="kicker">Extras</div>
         <div class="toggle-row">
-          <label for="smartMode">Insert into the field you clicked<small>Recording from the popup drops text where your cursor was. Off = clipboard only.</small></label>
+          <label for="inlineButtons">Show ghost button inside text boxes<small>Off hides inline ghosts everywhere while keeping the keyboard shortcut and toolbar popup active.</small></label>
+          <span class="switch"><input type="checkbox" id="inlineButtons"><span class="knob"></span></span>
+        </div>
+        <div id="muted-sites-row" class="field-note" style="display: none; margin: -2px 0 8px;"></div>
+        <div class="toggle-row">
+          <label for="smartMode">Insert into the focused field<small>Popup recordings drop straight at the cursor. Off = clipboard only.</small></label>
           <span class="switch"><input type="checkbox" id="smartMode"><span class="knob"></span></span>
         </div>
         <div class="toggle-row">
-          <label for="soundEffects">Sound chirps<small>Little tones on start, stop and success.</small></label>
+          <label for="soundEffects">Sound chirps<small>Soft tones on start, stop, and success.</small></label>
           <span class="switch"><input type="checkbox" id="soundEffects"><span class="knob"></span></span>
         </div>
         <div class="toggle-row">
-          <label for="historyEnabled">Keep recent transcripts<small>Last 20, only on this device, clearable from the popup.</small></label>
+          <label for="historyEnabled">Keep recent transcripts<small>Last 20 stored on this device only, clearable from the popup.</small></label>
           <span class="switch"><input type="checkbox" id="historyEnabled"><span class="knob"></span></span>
         </div>
       </div>
 
       <div class="section">
         <div class="kicker">Microphone</div>
-        <p>Chrome asks per site the first time you dictate there. This checks your hardware and Chrome's own permission for TalkType.</p>
+        <p>Chrome asks once per website on inline dictation. Test hardware and extension mic access here.</p>
         <div id="mic-test"></div>
       </div>
 
       <div class="section">
-        <div class="kicker">About</div>
-        <p>No account, no analytics, no server in the middle. Your mic, your key, your words.</p>
-        <div class="links">
-          <a href="https://talktype.app/mac" target="_blank" rel="noopener">TalkType for Mac ↗</a>
-          <a href="https://talktype.app" target="_blank" rel="noopener">talktype.app ↗</a>
-          <a href="https://talktype.app/extension/privacy" target="_blank" rel="noopener">Privacy ↗</a>
-          <a href="#" id="show-tour">Show the welcome tour</a>
+        <div class="kicker">Same ghost, everywhere else</div>
+        <p>The Chrome extension is free forever. Need system-wide dictation on macOS or cloud hours without managing API keys?</p>
+        <div class="companion-grid">
+          <a class="companion-card companion-card--featured" href="https://mac.talktype.app/?ref=chrome-ext-options" target="_blank" rel="noopener">
+            <div class="companion-title">TalkType for Mac ↗</div>
+            <div class="companion-blurb">Menu bar push-to-talk in Slack, Notes, Mail, VS Code, and every Mac app. Offline capable.</div>
+            <div class="companion-tag">One-time purchase · no subscription</div>
+          </a>
+          <a class="companion-card" href="https://talktype.app/?ref=chrome-ext-options" target="_blank" rel="noopener">
+            <div class="companion-title">TalkType Studio + Passport ↗</div>
+            <div class="companion-blurb">Phone dictation, voice memo file drops, 4-word E2EE sync, and 50h cloud with zero API keys. Includes Mac app.</div>
+            <div class="companion-tag">Free web app · 1-yr Passport (no auto-renew)</div>
+          </a>
         </div>
-        <p class="field-note" style="margin: 12px 0 0;">TalkType <span id="version"></span> · Made by Pablo. Talk easy.</p>
+      </div>
+
+      <div class="section">
+        <div class="kicker">About</div>
+        <p>Local keys, zero accounts, no server in the middle.</p>
+        <div class="links">
+          <a href="https://mac.talktype.app/?ref=chrome-ext-options" target="_blank" rel="noopener">TalkType for Mac ↗</a>
+          <a href="https://talktype.app/?ref=chrome-ext-options" target="_blank" rel="noopener">talktype.app ↗</a>
+          <a href="https://talktype.app/extension/privacy" target="_blank" rel="noopener">Privacy ↗</a>
+          <a href="#" id="show-tour">Show welcome tour</a>
+        </div>
+        <p class="field-note" style="margin: 12px 0 0;">TalkType <span id="version"></span> · Made in Melbourne by Pablo. Talk easy.</p>
       </div>
     </div>
   </div>

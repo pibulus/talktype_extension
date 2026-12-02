@@ -2,25 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>TalkType needs your mic</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Allow microphone for TalkType</title>
+  <link rel="icon" href="icons/ghost/ghost-32.png">
   <link rel="stylesheet" href="brand.css">
   <style>
-    body { display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .card { width: 100%; max-width: 340px; margin: 0; text-align: center; }
-    .card img { width: 72px; height: 72px; margin-bottom: 6px; }
-    ol { text-align: left; padding-left: 20px; margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); }
-    .btn-row { justify-content: center; }
+    body { display: flex; min-height: 100vh; padding: 20px; }
+    .card { width: 100%; max-width: 340px; margin: auto; text-align: center; }
+    .card img { width: 72px; height: 72px; margin-bottom: 8px; filter: var(--ghost-shadow); }
+    #permission-status { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
+    ol { text-align: left; padding-left: 20px; margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .btn-stack button { width: 100%; }
   </style>
 </head>
 <body>
   <div class="card">
     <img src="icons/ghost/ghost-128.png" alt="">
-    <h2 style="justify-content: center;">One more thing: your mic</h2>
-    <p id="permission-status">TalkType turns your voice into text. Chrome needs to hear you first.</p>
-    <div class="btn-row">
+    <h2 style="justify-content: center;">Allow microphone access</h2>
+    <div id="permission-status">Chrome needs microphone permission for TalkType before popup dictation can start.</div>
+    <div class="btn-stack">
       <button id="request" type="button">Allow microphone</button>
-    </div>
-    <div class="btn-row">
       <button id="settings" type="button" class="ghost">Open Chrome mic settings</button>
     </div>
   </div>

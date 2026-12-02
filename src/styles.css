@@ -1,26 +1,49 @@
-/* TalkType extension - injected styles */
+/* TalkType extension — injected button & toast styles.
+   All selectors and keyframes are prefixed to avoid colliding with host pages,
+   and live in this stylesheet rather than inline <style> tags so strict
+   host-page CSP (Gmail, GitHub, etc.) never blocks them. */
+
+:root {
+  --tt-z-button: 10000;
+  --tt-z-toast: 2147483646;
+}
 
 /* ===================================================================
-   BRAND TOKENS
+   INLINE GHOST BUTTON
    =================================================================== */
 
-/* Microphone button - lives on every website, must look premium */
-.audio-to-text-mic-button {
-  position: absolute;
-  z-index: 5;
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
+.talktype-button-wrapper {
+  position: fixed;
   width: 34px;
   height: 34px;
-  padding: 1px;
+  z-index: var(--tt-z-button);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.audio-to-text-mic-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 1;
   transform: scale(1);
-  transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28),
-              opacity 0.3s ease,
-              box-shadow 0.3s ease;
-  box-shadow: 0 2px 6px rgba(30, 23, 20, 0.16);
+  box-sizing: border-box;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.2s ease,
+              opacity 0.2s ease;
 }
 
 .audio-to-text-mic-button:focus:not(:focus-visible) {
@@ -33,203 +56,331 @@
 }
 
 .audio-to-text-mic-button:hover {
-  transform: scale(1.12);
-  box-shadow:
-    0 6px 16px rgba(30, 23, 20, 0.18),
-    0 0 0 4px rgba(255, 130, 202, 0.16);
-  animation: subtle-glow 2s infinite;
+  transform: scale(1.1);
 }
 
 .audio-to-text-mic-button:active {
-  transform: scale(0.92);
-  box-shadow: 0 1px 4px rgba(30, 23, 20, 0.18);
+  transform: scale(0.93);
 }
 
 .audio-to-text-mic-button img {
   width: 100%;
   height: 100%;
+  display: block;
   pointer-events: none;
-  transition: transform 0.2s ease;
+  filter: drop-shadow(0 2px 4px rgba(30, 23, 20, 0.22));
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
-/* Recording indicator dot */
+.audio-to-text-mic-button:hover img {
+  filter: drop-shadow(0 4px 10px rgba(255, 130, 202, 0.42));
+}
+
+.audio-to-text-mic-button.tt-recording {
+  box-shadow: 0 0 0 4px rgba(255, 96, 224, 0.22), 0 4px 14px rgba(255, 96, 224, 0.32);
+  animation: tt-glow 1.5s ease-in-out infinite;
+}
+
+.audio-to-text-mic-button.tt-processing {
+  box-shadow: 0 0 0 4px rgba(255, 176, 96, 0.26), 0 4px 14px rgba(255, 176, 96, 0.30);
+  animation: tt-glow-warm 1.5s ease-in-out infinite;
+}
+
+.audio-to-text-mic-button.tt-wiggle img {
+  animation: tt-wiggle 0.45s ease;
+}
+
 .audio-to-text-recording-indicator {
   display: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: #ff5c8a;
   position: absolute;
-  top: -3px;
-  right: -3px;
-  box-shadow: 0 0 6px rgba(255, 92, 138, 0.7);
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  z-index: 10000;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff5c8a;
+  border: 1.5px solid #fffcf5;
+  box-shadow: 0 0 6px rgba(255, 92, 138, 0.65);
+  z-index: 1;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.audio-to-text-recording-indicator.tt-pulse {
+  animation: tt-pulse-dot 1.4s ease-in-out infinite;
 }
 
 /* ===================================================================
-   ANIMATIONS
+   STATUS TOASTS (Soft Neo Toybrut cream card)
    =================================================================== */
 
-@keyframes subtle-glow {
+.audio-to-text-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: var(--tt-z-toast);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: min(360px, calc(100vw - 40px));
+  padding: 14px 16px;
+  border-radius: 18px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #1e1714;
+  background: rgba(255, 252, 245, 0.97);
+  border: 1.5px solid rgba(30, 23, 20, 0.14);
+  box-shadow: 0 18px 42px rgba(30, 23, 20, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  opacity: 0;
+  transform: translateY(-14px) scale(0.97);
+  transition: opacity 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+              transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: all;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.audio-to-text-notification.talktype-in {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.audio-to-text-notification-recording {
+  border-color: rgba(255, 130, 202, 0.65);
+  animation: tt-listen-pulse 2s ease-in-out infinite;
+}
+
+.audio-to-text-notification-success {
+  border-color: rgba(23, 120, 101, 0.45);
+}
+
+.audio-to-text-notification-error {
+  border-color: rgba(168, 65, 47, 0.45);
+}
+
+.audio-to-text-notification-processing {
+  border-color: rgba(255, 176, 96, 0.70);
+}
+
+.talktype-notification-icon {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e1714;
+  background: linear-gradient(135deg, #ff82ca 0%, #ffb060 100%);
+  border: 1px solid rgba(30, 23, 20, 0.14);
+  box-shadow: 0 4px 10px rgba(255, 130, 202, 0.22);
+  box-sizing: border-box;
+}
+
+.audio-to-text-notification-success .talktype-notification-icon {
+  color: #fffcf5;
+  background: #177865;
+  border-color: transparent;
+}
+
+.audio-to-text-notification-error .talktype-notification-icon {
+  color: #fffcf5;
+  background: #a8412f;
+  border-color: transparent;
+}
+
+.audio-to-text-notification-processing .talktype-notification-icon {
+  animation: tt-spin 1.2s linear infinite;
+}
+
+.audio-to-text-notification-recording .talktype-notification-icon {
+  animation: tt-breathe 1.4s ease-in-out infinite;
+}
+
+.talktype-notification-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.talktype-notification-message {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.talktype-notification-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(30, 23, 20, 0.62);
+}
+
+.talktype-notification-caption {
+  display: block;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  font-style: italic;
+  color: #1e1714;
+  background: rgba(255, 130, 202, 0.08);
+  border: 1px dashed rgba(255, 130, 202, 0.36);
+  max-height: 72px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.talktype-notification-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #1e1714;
+  background: linear-gradient(135deg, #ff82ca 0%, #ffb060 100%);
+  border: 1px solid rgba(30, 23, 20, 0.16);
+  box-shadow: 0 4px 10px rgba(255, 130, 202, 0.24);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+}
+
+.talktype-notification-action:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+}
+
+.talktype-notification-action:active {
+  transform: scale(0.95);
+}
+
+.talktype-notification-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: -3px -5px 0 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(30, 23, 20, 0.10);
+  background: rgba(30, 23, 20, 0.05);
+  color: rgba(30, 23, 20, 0.65);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease, color 0.15s ease;
+}
+
+.talktype-notification-close:hover {
+  background: rgba(30, 23, 20, 0.10);
+  color: #1e1714;
+  transform: scale(1.08);
+}
+
+.talktype-notification-close:active {
+  transform: scale(0.90);
+}
+
+@media (prefers-color-scheme: dark) {
+  .audio-to-text-notification {
+    background: rgba(34, 26, 22, 0.96);
+    color: #fff6e6;
+    border-color: rgba(255, 246, 230, 0.16);
+    box-shadow: 0 18px 44px rgba(12, 9, 8, 0.52);
+  }
+  .talktype-notification-hint {
+    color: rgba(255, 246, 230, 0.66);
+  }
+  .talktype-notification-caption {
+    color: #fff6e6;
+    background: rgba(255, 130, 202, 0.14);
+    border-color: rgba(255, 130, 202, 0.36);
+  }
+  .talktype-notification-close {
+    background: rgba(255, 246, 230, 0.08);
+    border-color: rgba(255, 246, 230, 0.14);
+    color: rgba(255, 246, 230, 0.72);
+  }
+  .talktype-notification-close:hover {
+    background: rgba(255, 246, 230, 0.15);
+    color: #fff6e6;
+  }
+}
+
+/* ===================================================================
+   KEYFRAMES (tt- prefixed)
+   =================================================================== */
+
+@keyframes tt-glow {
   0%, 100% {
-    box-shadow:
-      0 2px 8px rgba(255, 92, 159, 0.3),
-      0 0 0 3px rgba(255, 92, 159, 0.08);
+    box-shadow: 0 0 0 4px rgba(255, 96, 224, 0.20), 0 4px 12px rgba(255, 96, 224, 0.28);
   }
   50% {
-    box-shadow:
-      0 3px 12px rgba(255, 92, 159, 0.5),
-      0 0 0 4px rgba(255, 92, 159, 0.12);
+    box-shadow: 0 0 0 6px rgba(255, 96, 224, 0.30), 0 6px 18px rgba(255, 96, 224, 0.40);
   }
 }
 
-@keyframes pulse-mic {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 92, 159, 0.6);
-    opacity: 1;
+@keyframes tt-glow-warm {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(255, 176, 96, 0.22), 0 4px 12px rgba(255, 176, 96, 0.26);
   }
   50% {
-    box-shadow: 0 0 10px 4px rgba(255, 92, 159, 0.3);
-    opacity: 0.9;
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 92, 159, 0);
-    opacity: 1;
+    box-shadow: 0 0 0 6px rgba(255, 176, 96, 0.32), 0 6px 18px rgba(255, 176, 96, 0.38);
   }
 }
 
-@keyframes wiggle-mic {
-  0% { transform: rotate(-3deg) scale(1); }
-  25% { transform: rotate(3deg) scale(1.05); }
-  50% { transform: rotate(-2deg) scale(1.02); }
-  75% { transform: rotate(2deg) scale(1.05); }
+@keyframes tt-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.75; }
+}
+
+@keyframes tt-wiggle {
+  0% { transform: rotate(-4deg) scale(1); }
+  25% { transform: rotate(4deg) scale(1.06); }
+  50% { transform: rotate(-3deg) scale(1.02); }
+  75% { transform: rotate(3deg) scale(1.05); }
   100% { transform: rotate(0deg) scale(1); }
 }
 
-@keyframes gentle-pulse {
-  0%, 100% {
-    box-shadow: 0 8px 25px rgba(255, 92, 159, 0.3);
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-  50% {
-    box-shadow: 0 12px 40px rgba(255, 92, 159, 0.5);
-    border-color: rgba(255, 255, 255, 0.5);
-  }
+@keyframes tt-listen-pulse {
+  0%, 100% { box-shadow: 0 18px 42px rgba(30, 23, 20, 0.14); }
+  50% { box-shadow: 0 18px 42px rgba(30, 23, 20, 0.14), 0 0 0 4px rgba(255, 130, 202, 0.18); }
 }
 
-@keyframes gradientBg {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+@keyframes tt-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
+@keyframes tt-spin {
+  to { transform: rotate(360deg); }
 }
 
-@keyframes sparkle {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* Animation utility classes */
-.pulse-animation {
-  animation: pulse-mic 1.5s infinite;
-}
-
-.wiggle-animation {
-  animation: wiggle-mic 0.5s ease;
-}
-
-.wiggle-reverse-animation {
-  animation: wiggle-mic 0.3s ease reverse;
-}
-
-/* ===================================================================
-   PROCESSING STATE
-   =================================================================== */
-
-.audio-to-text-processing {
-  position: relative;
-}
-
-.audio-to-text-processing::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  margin-top: -8px;
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255, 92, 159, 0.2);
-  border-radius: 50%;
-  border-top-color: #ff5c9f;
-  animation: spin 1s linear infinite;
-}
-
-/* ===================================================================
-   NOTIFICATION STYLES
-   =================================================================== */
-
-.talktype-notification-icon {
-  display: inline-block;
-  margin-right: 10px;
-  vertical-align: middle;
-  animation: float 2s ease-in-out infinite;
-}
-
-.talktype-gradient-notification {
-  background: linear-gradient(90deg, #ff5c9f, #ff8f70, #f6a43a, #54d6bb);
-  background-size: 300% 100%;
-  animation: gradientBg 3s ease infinite;
-}
-
-.talktype-recording-notification {
-  background: linear-gradient(135deg, rgba(255, 92, 159, 0.9), rgba(155, 107, 232, 0.85));
-  animation: gentle-pulse 2s infinite;
-}
-
-.talktype-success-notification {
-  background: linear-gradient(135deg, rgba(76, 175, 80, 0.9), rgba(105, 219, 124, 0.85));
-}
-
-.talktype-error-notification {
-  background: linear-gradient(135deg, rgba(244, 67, 54, 0.9), rgba(255, 87, 34, 0.85));
-}
-
-.talktype-sparkle {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: white;
-  opacity: 0;
-}
-
-/* ===================================================================
-   ACCESSIBILITY
-   =================================================================== */
-
-/* Scoped to TalkType's own UI only — this stylesheet is injected into every
-   page, so a bare * selector here would kill the host page's animations. */
+/* Scoped to TalkType UI only so host page animations stay intact. */
 @media (prefers-reduced-motion: reduce) {
   .audio-to-text-mic-button,
   .audio-to-text-mic-button *,
   .audio-to-text-recording-indicator,
   .audio-to-text-notification,
   .audio-to-text-notification *,
-  .audio-to-text-progress-notification,
-  .audio-to-text-progress-notification *,
-  .talktype-button-wrapper,
-  .talktype-notification-icon,
-  .talktype-sparkle {
+  .talktype-button-wrapper {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

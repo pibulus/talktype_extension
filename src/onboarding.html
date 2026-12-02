@@ -6,79 +6,91 @@
   <title>Welcome to TalkType</title>
   <link rel="icon" href="icons/ghost/ghost-32.png">
   <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="styles.css">
   <style>
-    .hero { text-align: center; padding: 24px 0 8px; }
-    .hero .ghost { width: 112px; height: 112px; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 14px 24px rgba(255, 92, 159, 0.28)); }
-    @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
-    .hero h1 { font-size: 40px; margin-top: 12px; letter-spacing: -1.2px; }
-    .hero .tagline { font-size: 17px; margin-top: 6px; }
-    .hero .sub { margin: 10px auto 0; max-width: 460px; font-size: 14px; color: var(--ink-soft); }
-    .card.locked { opacity: 0.45; pointer-events: none; filter: saturate(0.6); }
+    .hero { text-align: center; padding: 16px 0 6px; }
+    .hero .ghost { width: 88px; height: 88px; animation: bob 3.2s ease-in-out infinite; filter: var(--ghost-shadow); }
+    @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+    .hero h1 { font-size: 34px; margin-top: 10px; letter-spacing: -1px; }
+    .hero .tagline { font-size: 16px; margin-top: 4px; }
     .try-box { position: relative; }
-    .try-box textarea { min-height: 120px; padding-right: 52px; font-size: 16px; }
-    .done-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+    .try-box.locked { opacity: 0.45; pointer-events: none; filter: saturate(0.6); }
+    .try-box textarea { min-height: 112px; padding-right: 52px; font-size: 16px; }
+    .try-hint {
+      display: none; margin: 0 0 10px; padding: 9px 12px; border-radius: 12px;
+      font-size: 13px; font-weight: 600; color: var(--ink);
+      background: var(--warn-bg); border: 1.5px solid var(--warn-border);
+    }
+    .try-hint.show { display: block; }
+    .done-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
     .sites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .sites .chip { font-weight: 600; }
+    .sites .chip { font-weight: 600; font-size: 12px; padding: 4px 10px; }
     .wink { color: var(--pink-deep); font-weight: 700; }
+    .engine-detail { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: none; }
+    .engine-detail.show { display: block; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="hero">
       <img class="ghost" src="icons/ghost/ghost-256.png" alt="TalkType ghost">
-      <h1>Hey. I'm TalkType.</h1>
-      <p class="tagline">Say it messy, get it clean. In any text box on the web.</p>
-      <p class="sub">A mic appears next to every text field. Click it, say your thing, it lands where your cursor is. No account. No server in the middle. Your mic, your key, your words.</p>
+      <h1>Ready to talk.</h1>
+      <p class="tagline">Click the ghost inside any text box on the web. Speak, done.</p>
     </div>
 
-    <section class="card">
-      <h2><span class="step">1</span> Pick how your voice becomes text</h2>
-      <p>Quick works right now with nothing to set up. Cloud unlocks the personality styles. Private keeps every word on your machine. Switch any time.</p>
-      <div id="engine-picker"></div>
-    </section>
-
-    <section class="card" id="step-key">
-      <h2><span class="step">2</span> <span id="step-key-title">Plug in your key</span></h2>
-      <div id="key-field"></div>
-      <div id="offline-model" style="display: none;"></div>
-    </section>
-
-    <section class="card locked" id="step-try">
-      <h2><span class="step">3</span> Try it right here</h2>
-      <p>That little ghost in the corner of the box is the real thing — the same one you'll see on every site. Click it and say hello. <span class="wink">Chrome will ask for your mic once per site.</span></p>
-      <div class="try-box">
-        <textarea id="try-area" placeholder="Click the ghost, then talk…"></textarea>
+    <section class="card" id="step-try">
+      <h2><span class="step">1</span> Try it right here</h2>
+      <p>Quick mode is already on with zero setup. Click the ghost inside this box and say hello. <span class="wink">Chrome asks for mic access once per site.</span></p>
+      <div id="try-hint" class="try-hint" role="status"></div>
+      <div class="try-box" id="try-box">
+        <textarea id="try-area" placeholder="Click the ghost on the right, then talk…"></textarea>
       </div>
       <div class="sites">
-        <span class="chip">Gmail</span><span class="chip">Slack</span><span class="chip">Notion</span><span class="chip">Discord</span><span class="chip">Google Docs comments</span><span class="chip">ChatGPT</span><span class="chip">Reddit</span><span class="chip">…any text box</span>
+        <span class="chip">Gmail</span><span class="chip">Slack</span><span class="chip">Notion</span><span class="chip">Discord</span><span class="chip">Google Docs comments</span><span class="chip">Linear</span><span class="chip">Reddit</span><span class="chip">…any text box</span>
+      </div>
+    </section>
+
+    <section class="card" id="step-engine">
+      <h2><span class="step">2</span> Pick an engine (optional)</h2>
+      <p>Stay on <b>Quick</b> for instant Chrome dictation, pick <b>Private</b> for free punctuated offline Whisper (no key), or bring a free key for Groq, Gemini styles, or Deepgram live.</p>
+      <div id="engine-picker"></div>
+      <div id="engine-detail" class="engine-detail">
+        <div id="key-field"></div>
+        <div id="offline-model" style="display: none;"></div>
       </div>
     </section>
 
     <section class="card" id="step-keys">
-      <h2><span class="step">4</span> Hands on the keyboard?</h2>
+      <h2><span class="step">3</span> Keyboard shortcut &amp; toolbar</h2>
       <div id="shortcut"></div>
+      <p class="field-note" style="margin-top: 12px;">Pin TalkType to the Chrome toolbar (puzzle icon → pin) for one-click popup dictation or muting ghosts on any site.</p>
+      <div class="done-row" style="justify-content: flex-start; margin-top: 14px;">
+        <button id="open-settings" class="secondary" type="button">All settings</button>
+      </div>
     </section>
 
-    <section class="card" style="text-align: center;">
-      <h2 style="justify-content: center;">That's it. Go talk.</h2>
-      <p>Pin TalkType to your toolbar (puzzle-piece icon → pin) so the popup is one click away.</p>
-      <div class="done-row">
-        <button id="open-settings" class="secondary" type="button">All settings</button>
-        <a class="button" href="https://talktype.app" target="_blank" rel="noopener">talktype.app ↗</a>
+    <section class="card" id="companion-card">
+      <div class="kicker">Same ghost, outside Chrome</div>
+      <h2 id="companion-heading">Dictate in every Mac app too.</h2>
+      <p id="companion-copy">Chrome stops at the browser edge. TalkType for Mac puts this same ghost in your menu bar for Slack, Notes, Mail, VS Code, and everywhere else. One-time purchase, zero subscription.</p>
+      <div class="done-row" style="justify-content: flex-start; margin-top: 14px;">
+        <a id="companion-primary" class="button" href="https://mac.talktype.app/?ref=chrome-ext-tour" target="_blank" rel="noopener">Get TalkType for Mac ↗</a>
+        <a id="companion-secondary" class="button secondary" href="https://talktype.app/?ref=chrome-ext-tour" target="_blank" rel="noopener">Web Studio &amp; Passport ↗</a>
       </div>
     </section>
 
     <div class="footer">
-      <a href="https://talktype.app/mac" target="_blank" rel="noopener">TalkType for Mac</a>
+      <a href="https://mac.talktype.app/?ref=chrome-ext-tour" target="_blank" rel="noopener">TalkType for Mac</a>
+      <a href="https://talktype.app/?ref=chrome-ext-tour" target="_blank" rel="noopener">talktype.app</a>
       <a href="https://talktype.app/extension/privacy" target="_blank" rel="noopener">Privacy</a>
-      <span>· Made by Pablo. Talk easy.</span>
+      <span>· Made in Melbourne by Pablo. Talk easy.</span>
     </div>
   </div>
 
   <script src="storage-service.js"></script>
   <script src="setup-shared.js"></script>
   <script src="onboarding.js"></script>
-  <!-- The real content script, so the try-it box gets the real mic button -->
+  <!-- Real content script so the try-it box gets the live ghost button -->
   <script src="sound-service.js"></script>
   <script src="audio-service.js"></script>
   <script src="api-service.js"></script>

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "TalkType — Voice to Text Anywhere",
+  "name": "TalkType: Voice to Text Anywhere",
   "short_name": "TalkType",
-  "version": "1.9.0",
-  "description": "Talk into any text box on the web. Cloud, live, or fully offline transcription — your mic, your key, your words.",
+  "version": "1.10.0",
+  "description": "Talk into any text box on the web. Built-in, Groq, Gemini, Deepgram live, or offline Whisper. Local keys, no account.",
   "homepage_url": "https://talktype.app",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -14,8 +14,8 @@
     "activeTab"
   ],
   "host_permissions": [
-    "<all_urls>",
     "https://generativelanguage.googleapis.com/*",
+    "https://api.groq.com/*",
     "https://api.deepgram.com/*"
   ],
   "content_security_policy": {
@@ -28,16 +28,16 @@
       "48": "icons/ghost/ghost-48.png",
       "128": "icons/ghost/ghost-128.png"
     },
-    "default_title": "TalkType — click into a text box, then talk",
+    "default_title": "TalkType: click a text box, then talk",
     "default_popup": "popup.html"
   },
   "content_scripts": [
     {
       "matches": [
-        "<all_urls>"
+        "http://*/*",
+        "https://*/*"
       ],
       "js": [
-        "storage-service.js",
         "sound-service.js",
         "audio-service.js",
         "api-service.js",
@@ -57,9 +57,7 @@
     "16": "icons/ghost/ghost-16.png",
     "32": "icons/ghost/ghost-32.png",
     "48": "icons/ghost/ghost-48.png",
-    "128": "icons/ghost/ghost-128.png",
-    "256": "icons/ghost/ghost-256.png",
-    "512": "icons/ghost/ghost-512.png"
+    "128": "icons/ghost/ghost-128.png"
   },
   "options_ui": {
     "page": "options.html",
@@ -77,11 +75,11 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "icons/ghost.svg",
-        "styles.css"
+        "icons/ghost.svg"
       ],
       "matches": [
-        "<all_urls>"
+        "http://*/*",
+        "https://*/*"
       ],
       "use_dynamic_url": true
     }

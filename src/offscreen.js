@@ -1,28 +1,22 @@
-// Offline transcription engine — runs in an MV3 offscreen document so the
-// Whisper model (WASM inference via transformers.js) stays warm across tabs
-// and audio never leaves the device.
+// Offline Whisper engine — runs in an MV3 offscreen document so the WASM
+// model stays warm across tabs and audio never leaves the device.
 //
-// Config ported from the TalkType webapp's whisperService.js, which already
-// defused the landmines: q4 weights (modern ort rejects q8), asyncify wasm
-// build (the jspi build Chrome 137+ auto-picks rejects the q4 tiny model),
-// wasmPaths as an object (a string base path bypasses the wasm cache),
+// Landmines already defused: q4 weights (ort rejects q8), asyncify wasm build
+// (jspi rejects q4 tiny), wasmPaths as an object (string bypasses cache),
 // numThreads=1 (worker spawning is blocked by extension CSP).
 
 import { pipeline, env } from './vendor/transformers.web.min.js';
 
-// Only models proven against transformers.js 4.x in the TalkType webapp —
-// the onnx-community exports; older distil-whisper/* repos hit the q8/ort
-// rejection landmine, so don't add them here until the app proves them.
 const MODELS = {
   tiny: {
     id: 'onnx-community/whisper-tiny.en',
     dtype: 'q4',
-    device: 'wasm' // Mobile-safe, runs anywhere
+    device: 'wasm'
   },
   small: {
     id: 'onnx-community/distil-small.en',
     dtype: 'q4',
-    device: null // Resolved at load: WebGPU when available, else wasm
+    device: null // WebGPU when available, else wasm
   }
 };
 
@@ -34,10 +28,8 @@ let transcriberPromise = null;
 let currentModelKey = null;
 let busyCount = 0;
 let heartbeatTimer = null;
+let inferenceChain = Promise.resolve();
 
-// The background service worker idles out after ~30s without events. Model
-// downloads and long inferences outlive that, so we ping it while busy to
-// keep the content-script → background → offscreen response chain alive.
 function beginBusy() {
   busyCount += 1;
   if (!heartbeatTimer) {
@@ -58,7 +50,7 @@ function endBusy() {
 function configureEnv() {
   if (envConfigured) return;
 
-  env.allowRemoteModels = true; // Model files come from the HF hub (CORS-enabled), then cache
+  env.allowRemoteModels = true;
   env.allowLocalModels = false;
   env.useBrowserCache = true;
 
@@ -68,9 +60,6 @@ function configureEnv() {
       wasm: chrome.runtime.getURL('vendor/ort-wasm-simd-threaded.asyncify.wasm'),
       mjs: chrome.runtime.getURL('vendor/ort-wasm-simd-threaded.asyncify.mjs')
     };
-    // Only the asyncify build ships. The plain and jsep builds ort would
-    // otherwise resolve are unreachable with this override in place, so they
-    // were dropped to keep the package small. Re-vendor them if you remove it.
     wasmBackend.numThreads = 1;
   }
 
@@ -78,24 +67,29 @@ function configureEnv() {
 }
 
 function broadcastProgress(update) {
-  const payload = {
-    action: 'offlineModelProgress',
-    status: update?.status || 'progress',
-    file: update?.file || '',
-    progress: typeof update?.progress === 'number' ? Math.round(update.progress) : null
-  };
-  chrome.runtime.sendMessage(payload).catch(() => {
-    // Nobody listening — fine.
-  });
+  chrome.runtime
+    .sendMessage({
+      action: 'offlineModelProgress',
+      status: update?.status || 'progress',
+      file: update?.file || '',
+      progress: typeof update?.progress === 'number' ? Math.round(update.progress) : null
+    })
+    .catch(() => {});
 }
 
 async function loadTranscriber() {
-  const { offlineModel } = await chrome.storage.sync.get({ offlineModel: 'tiny' });
-  const modelKey = MODELS[offlineModel] ? offlineModel : 'tiny';
+  const stored = await chrome.storage.sync.get({ offlineModel: 'tiny' });
+  const modelKey = MODELS[stored?.offlineModel] ? stored.offlineModel : 'tiny';
 
-  // Reuse the warm pipeline unless the user switched models
   if (transcriberPromise && currentModelKey === modelKey) {
     return transcriberPromise;
+  }
+
+  // Release the previous model weights before loading the replacement.
+  if (transcriberPromise && currentModelKey !== modelKey) {
+    const prev = transcriberPromise;
+    transcriberPromise = null;
+    prev.then((p) => p?.dispose?.()).catch(() => {});
   }
 
   configureEnv();
@@ -103,16 +97,20 @@ async function loadTranscriber() {
   const model = MODELS[modelKey];
   const device = model.device || (navigator.gpu ? 'webgpu' : 'wasm');
 
-  transcriberPromise = pipeline('automatic-speech-recognition', model.id, {
+  const load = pipeline('automatic-speech-recognition', model.id, {
     dtype: model.dtype,
     device,
     progress_callback: broadcastProgress
   }).catch((error) => {
-    transcriberPromise = null; // Allow retry after a failed download
-    currentModelKey = null;
+    if (currentModelKey === modelKey && transcriberPromise === load) {
+      transcriberPromise = null;
+      currentModelKey = null;
+    }
     throw error;
   });
-  return transcriberPromise;
+
+  transcriberPromise = load;
+  return load;
 }
 
 function base64ToBytes(base64) {
@@ -124,12 +122,11 @@ function base64ToBytes(base64) {
   return bytes;
 }
 
-// Fast path for the canonical WAV our api-service produces (16kHz mono 16-bit).
-// Returns null when the file needs the generic decode path instead.
 function tryParseSimpleWav(bytes) {
   if (bytes.length < 44) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const tag = (offset) => String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+  const tag = (offset) =>
+    String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
 
   if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
 
@@ -142,6 +139,7 @@ function tryParseSimpleWav(bytes) {
     const chunkId = tag(offset);
     const chunkSize = view.getUint32(offset + 4, true);
     if (chunkId === 'fmt ') {
+      if (offset + 24 > bytes.length || chunkSize < 16) return null;
       format = {
         audioFormat: view.getUint16(offset + 8, true),
         channels: view.getUint16(offset + 10, true),
@@ -175,7 +173,6 @@ function tryParseSimpleWav(bytes) {
   return float32;
 }
 
-// Generic path: decode any container, downmix to mono, resample to 16kHz.
 async function decodeGeneric(bytes) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) {
@@ -207,59 +204,67 @@ async function toFloat32Audio(audioBase64, mimeType) {
   return decodeGeneric(bytes);
 }
 
+// Single-threaded ONNX WASM crashes if two inferences run concurrently, so
+// queue calls sequentially through inferenceChain.
+function serializeTask(fn) {
+  const run = inferenceChain.then(fn, fn);
+  inferenceChain = run.catch(() => {});
+  return run;
+}
+
 async function handleTranscribe({ audioBase64, mimeType }) {
-  beginBusy();
-  try {
-    const audio = await toFloat32Audio(audioBase64, mimeType);
-    if (!audio || audio.length < TARGET_SAMPLE_RATE / 10) {
-      throw new Error('No audio captured. The recording may be too short.');
-    }
+  return serializeTask(async () => {
+    beginBusy();
+    try {
+      const audio = await toFloat32Audio(audioBase64, mimeType);
+      if (!audio || audio.length < TARGET_SAMPLE_RATE / 10) {
+        throw new Error('No audio captured. The recording may be too short.');
+      }
 
-    const transcriber = await loadTranscriber();
-    const output = await transcriber(audio, {
-      chunk_length_s: 30,
-      stride_length_s: 5
-    });
+      const transcriber = await loadTranscriber();
+      const output = await transcriber(audio, {
+        chunk_length_s: 30,
+        stride_length_s: 5
+      });
 
-    const text = (output?.text || '').trim();
-    if (!text) {
-      throw new Error('No speech detected.');
+      const text = (output?.text || '').trim();
+      if (!text) {
+        throw new Error('No speech detected.');
+      }
+      return text;
+    } finally {
+      endBusy();
     }
-    return text;
-  } finally {
-    endBusy();
-  }
+  });
 }
 
 async function handlePrepareModel() {
-  beginBusy();
-  try {
-    await loadTranscriber();
-    broadcastProgress({ status: 'ready', progress: 100 });
-    return true;
-  } finally {
-    endBusy();
-  }
+  return serializeTask(async () => {
+    beginBusy();
+    try {
+      await loadTranscriber();
+      broadcastProgress({ status: 'ready', progress: 100 });
+      return true;
+    } finally {
+      endBusy();
+    }
+  });
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || message?.target !== 'offscreen') return;
+
   if (message.action === 'offscreenTranscribe') {
     handleTranscribe(message)
       .then((text) => sendResponse({ text }))
-      .catch((error) => {
-        console.error('TalkType offline: transcription failed', error);
-        sendResponse({ error: humanizeOfflineError(error) });
-      });
+      .catch((error) => sendResponse({ error: humanizeOfflineError(error) }));
     return true;
   }
 
   if (message.action === 'offscreenPrepareModel') {
     handlePrepareModel()
       .then(() => sendResponse({ ready: true }))
-      .catch((error) => {
-        console.error('TalkType offline: model load failed', error);
-        sendResponse({ error: humanizeOfflineError(error) });
-      });
+      .catch((error) => sendResponse({ error: humanizeOfflineError(error) }));
     return true;
   }
 });
@@ -269,7 +274,7 @@ function humanizeOfflineError(error) {
   const lower = message.toLowerCase();
 
   if (lower.includes('fetch') || lower.includes('network') || lower.includes('failed to load')) {
-    return 'Could not download the offline model. Check your connection and try again — after the first download it works fully offline.';
+    return 'Could not download the offline model. Check your connection and try again. After the first download it runs fully offline.';
   }
   return message;
 }

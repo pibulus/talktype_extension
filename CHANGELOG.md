@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.10.0 — Groq Turbo, Gang hardening & CWS polish
+
+### New
+- **Turbo engine (Groq `whisper-large-v3-turbo`)**: sub-second, multilingual Whisper dictation with your own Groq key (generous free tier + ~4¢/hr after), custom vocabulary `prompt` hints, and automatic silence hallucination filtering.
+- **5-engine bento layout**: Quick sits as a compact full-width top strip above a balanced 2×2 grid (Turbo, Cloud, Live, Private); `Bring your own` style spans cleanly below the 3×2 preset grid.
+- **Multilingual Deepgram Nova-3**: switched Live mode from `en-US` to `language=multi` so English, Spanish, and mixed speech transcribe cleanly.
+- **Try-first onboarding**: flipped the welcome tour so the live try-it box opens immediately above the fold on Quick mode, with optional engine upgrades tucked cleanly underneath (and zero empty "Nothing to plug in" card).
+- **Per-site & global ghost mute**: toggle inline ghost buttons off for any site right from the popup (or globally in Settings) while keeping `Alt+Shift+D` and popup dictation active; Quick network errors (e.g. on Brave) now offer a 1-click switch to free offline Private mode.
+
+### Fixed & hardened
+- **Sealed key storage**: removed `storage-service.js` from webpage content scripts and locked `chrome.storage.local` to `TRUSTED_CONTEXTS`.
+- **Least-privilege manifest**: dropped `<all_urls>` from `host_permissions` (keeping only explicit API origins: `api.groq.com`, `generativelanguage.googleapis.com`, `api.deepgram.com`) and gated trusted-only `background.js` messages (`sendToActiveTab`, `prepareOfflineModel`, `openOnboarding`, `openShortcutSettings`) behind `!sender.tab`.
+- **macOS popup mic fix**: removed the broken `!isMac` bypass and cross-machine `storage.sync` `microphonePermission` cache so Cloud, Turbo, Live, and Private open the mic permission window cleanly on first run on macOS.
+- **Rolling Gemini models**: replaced retired `gemini-3.1-flash-lite-preview` and old `gemini-3-flash-preview` with `gemini-flash-latest` + `gemini-flash-lite-latest` and explicit `thinkingBudget: 0` for fast ~1–2s transcription.
+- **Ghost button positioning & visual fixes**: ghost now sits cleanly *inside* the right edge of text boxes instead of hanging outside, fixed the post-recording v1.8 pink-disc regression, moved all injected CSS into `styles.css` (zero inline `<style>` CSP failures, zero host-page `.progress-bar` / `@keyframes` clashes), fixed invalid `font: ... inherit` shorthands in toasts, and upgraded gradient CTAs to AAA espresso-on-peach contrast.
+- **Chaos QA fixes**: fixed `<input type="email">` `setSelectionRange` crash, pending-prompt `Esc` hot-mic zombie, engine-switch mid-take protection, popup-close mid-transcription delivery via background worker, Quick flush race + interim fallback, Deepgram unexpected-disconnect handling, and serialized offline ONNX WASM inference queue.
+- **Popup stability**: moved recording waveform below the main button (eliminates the 48px click jump), converted footer chips to keyboard-focusable `<button>`s, fixed the white bottom stripe, and capped history neatly under Chrome's 600px height limit.
+- **Package sealing**: removed 50 dead `icon_black`/`icon_white` files (~720KB with foreign ImageMagick metadata), stripped the unreachable `cdn.jsdelivr.net` URL from vendored `transformers.web.min.js`, re-centered `ghost-128.png` to ~74% fill, and added automated pre-flight checks to `scripts/package.sh`.
+
 ## 1.9.0 — one mascot, one palette
 
 ### Redesigned
@@ -20,22 +39,3 @@
 - **Your words** — custom vocabulary. Gemini gets it in the prompt, Deepgram nova-3 as keyterms.
 - **Bring your own** output style — your own instructions applied after transcription.
 - Live engine now covers popup recordings through Deepgram's prerecorded endpoint, so Live users never need a second key.
-
-### Smarter
-- Every surface shows the keyboard shortcut Chrome *actually* bound, and warns with a one-click fix if another extension took Alt+Shift+D.
-- The shortcut and popup work on tabs that were open before install or update — no reload. Stale mic buttons from the previous version are swept and replaced.
-- Clicking the ghost just records; no more "click the field first".
-- No missing-key nag on page load; you hear about it only when you try to record.
-- Listening toast has a Done button, quotes your real shortcut, and shows live words as a caption on Quick and Live.
-- Settings changes reach open tabs immediately.
-
-### Redesigned
-- Popup: one button, a line saying where your words will land, engine / shortcut / settings chips.
-- Settings: everything autosaves, one glass panel, line icons, pill switches, springy squish on press.
-- Gradient ghost icon at every size (the old outline icon disappeared on light toolbars).
-
-### Under the hood
-- Store package down from 16MB to 6.4MB (unused ONNX runtime builds dropped).
-- Console output silenced on every website.
-- Fake-mic end-to-end test and CI.
-- Fixed: a Live session cancelled while the connection was opening could leave the socket open.

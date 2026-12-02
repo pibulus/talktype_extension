@@ -1,13 +1,11 @@
-// Tiny WebAudio chirps for recording feedback — pure oscillators, no audio
-// files. Runs in content scripts and the popup; gated by the soundEffectsEnabled
-// setting (toggle lives in options).
+// Tiny WebAudio chirps for recording feedback — pure oscillators, no audio files.
 
 (function () {
   let audioContext = null;
   let soundsEnabled = true;
 
   chrome.storage.sync.get({ soundEffectsEnabled: true }, (result) => {
-    soundsEnabled = result.soundEffectsEnabled !== false;
+    if (result) soundsEnabled = result.soundEffectsEnabled !== false;
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -46,23 +44,19 @@
   }
 
   const CHIRPS = {
-    // C5 → G5 rising: "I'm listening"
     start: (ctx) => {
       tone(ctx, { freq: 523.25, start: 0, duration: 0.09 });
       tone(ctx, { freq: 783.99, start: 0.08, duration: 0.14 });
     },
-    // G5 → C5 falling: "got it, working on it"
     stop: (ctx) => {
       tone(ctx, { freq: 783.99, start: 0, duration: 0.09 });
       tone(ctx, { freq: 523.25, start: 0.08, duration: 0.14 });
     },
-    // E5 → G5 → C6 sparkle: "your words landed"
     success: (ctx) => {
       tone(ctx, { freq: 659.25, start: 0, duration: 0.08 });
       tone(ctx, { freq: 783.99, start: 0.07, duration: 0.08 });
       tone(ctx, { freq: 1046.5, start: 0.14, duration: 0.18 });
     },
-    // Soft low bonk — sympathetic, not alarming
     error: (ctx) => {
       tone(ctx, { freq: 220, start: 0, duration: 0.2, type: 'triangle', peak: 0.05 });
     }
@@ -74,7 +68,7 @@
       const ctx = getContext();
       if (ctx) CHIRPS[name](ctx);
     } catch (e) {
-      // Sound is garnish — never let it break the flow.
+      // Sound is garnish — never break recording.
     }
   }
 

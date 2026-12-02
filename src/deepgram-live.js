@@ -1,27 +1,31 @@
 // Deepgram live bridge — runs ONLY in the background service worker.
-// Content scripts stream audio chunks over a long-lived Port; the WebSocket
-// (and the Deepgram API key) live here, never in a page context.
-// Dictation tuning mirrors the TalkType webapp's transcriptionStore.
+// Content scripts stream audio chunks over a Port; WebSocket + API key stay here.
 
 const DEEPGRAM_LIVE_URL = 'wss://api.deepgram.com/v1/listen';
-const KEEPALIVE_INTERVAL_MS = 8000; // Deepgram closes idle sockets after ~10s
-const MAX_BUFFERED_AUDIO_CHUNKS = 120; // ~30s of 250ms chunks awaiting socket open
+const DEEPGRAM_PRERECORDED_URL = 'https://api.deepgram.com/v1/listen';
+const KEEPALIVE_INTERVAL_MS = 8000;
+const DEEPGRAM_TIMEOUT_MS = 30 * 1000;
+const MAX_BUFFERED_AUDIO_CHUNKS = 120;
+const MAX_CHUNK_BASE64_LEN = 2 * 1024 * 1024;
+const MAX_CONCURRENT_LIVE_SESSIONS = 2;
 
-// nova-3 keyterm prompting: the user's own words, spelled their way
+let activeLiveSessions = 0;
+
 function appendKeyterms(params, customVocabulary) {
-  globalThis.TalkTypeGemini.parseVocabulary(customVocabulary).forEach((word) => params.append('keyterm', word));
+  globalThis.TalkTypeGemini.normalizeVocabulary(customVocabulary).forEach((word) =>
+    params.append('keyterm', word)
+  );
   return params;
 }
 
 function buildDeepgramLiveUrl(customVocabulary = '') {
+  // language=multi handles English, Spanish, and mixed speech cleanly on nova-3.
   const params = new URLSearchParams({
     model: 'nova-3',
-    language: 'en-US',
+    language: 'multi',
     smart_format: 'true',
     interim_results: 'true',
     punctuate: 'true',
-    // Dictation tuning (vs conversation defaults): a longer endpointing window
-    // keeps natural thinking pauses from finalizing mid-sentence.
     endpointing: '600',
     utterance_end_ms: '1000',
     vad_events: 'true',
@@ -29,7 +33,6 @@ function buildDeepgramLiveUrl(customVocabulary = '') {
     filler_words: 'false'
   });
   appendKeyterms(params, customVocabulary);
-
   return `${DEEPGRAM_LIVE_URL}?${params.toString()}`;
 }
 
@@ -44,17 +47,23 @@ function base64ToArrayBuffer(base64) {
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'talktype-live') return;
+  if (port.sender?.id !== chrome.runtime.id) {
+    port.disconnect();
+    return;
+  }
 
   let socket = null;
   let keepAliveTimer = null;
-  let ended = false; // Set on stop/cancel/disconnect — may arrive while 'start' is still awaiting storage
-  const pendingChunks = []; // Audio that arrives before the socket opens
+  let ended = false;
+  let stopPending = false;
+  let counted = false;
+  const pendingChunks = [];
 
   const post = (message) => {
     try {
       port.postMessage(message);
     } catch (e) {
-      // Port already disconnected — nothing to tell.
+      // Port already disconnected.
     }
   };
 
@@ -72,35 +81,61 @@ chrome.runtime.onConnect.addListener((port) => {
         // Already closed.
       }
     }
+    if (counted) {
+      counted = false;
+      activeLiveSessions = Math.max(0, activeLiveSessions - 1);
+    }
     pendingChunks.length = 0;
   };
 
   port.onMessage.addListener(async (msg) => {
+    if (!msg || typeof msg !== 'object') return;
+
     if (msg.type === 'start') {
+      if (socket || ended) return;
+
+      if (activeLiveSessions >= MAX_CONCURRENT_LIVE_SESSIONS) {
+        post({ type: 'error', message: 'Another live dictation session is already open.' });
+        return;
+      }
+
       const apiKey = await globalThis.TalkTypeStorage.getDeepgramApiKey();
       if (!apiKey) {
         post({
           type: 'error',
-          message: 'Missing Deepgram API key. Add it in the extension options first.'
+          message: 'Missing Deepgram API key. Add it in extension settings first.'
         });
         return;
       }
       const { customVocabulary } = await chrome.storage.sync.get({ customVocabulary: '' });
 
-      // The user stopped, cancelled or closed the tab while we were reading
-      // storage — opening a socket now would leak it.
       if (ended) return;
 
       try {
+        activeLiveSessions += 1;
+        counted = true;
         socket = new WebSocket(buildDeepgramLiveUrl(customVocabulary), ['token', apiKey]);
       } catch (e) {
+        cleanup();
         post({ type: 'error', message: 'Could not open the live transcription connection.' });
         return;
       }
 
       socket.onopen = () => {
+        if (ended || !socket) {
+          cleanup();
+          return;
+        }
         pendingChunks.forEach((chunk) => socket.send(chunk));
         pendingChunks.length = 0;
+
+        if (stopPending) {
+          // User stopped a quick take while the socket was still handshaking —
+          // flush the buffered audio, then ask Deepgram for final words.
+          socket.send(JSON.stringify({ type: 'CloseStream' }));
+          return;
+        }
+
         keepAliveTimer = setInterval(() => {
           if (socket && socket.readyState === WebSocket.OPEN) {
             socket.send(JSON.stringify({ type: 'KeepAlive' }));
@@ -116,11 +151,9 @@ chrome.runtime.onConnect.addListener((port) => {
         } catch (e) {
           return;
         }
-
         if (data.type !== 'Results') return;
         const text = data.channel?.alternatives?.[0]?.transcript || '';
         if (!text) return;
-
         post({ type: data.is_final ? 'final' : 'interim', text });
       };
 
@@ -139,24 +172,26 @@ chrome.runtime.onConnect.addListener((port) => {
     }
 
     if (msg.type === 'audio' && typeof msg.chunk === 'string') {
-      const buffer = base64ToArrayBuffer(msg.chunk);
+      if (ended || msg.chunk.length > MAX_CHUNK_BASE64_LEN) return;
+      let buffer;
+      try {
+        buffer = base64ToArrayBuffer(msg.chunk);
+      } catch (e) {
+        return;
+      }
       if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(buffer);
-      } else if (pendingChunks.length < MAX_BUFFERED_AUDIO_CHUNKS) {
-        // Queue even before the socket object exists (the 'start' handler may
-        // still be reading the key from storage) — flushed in socket.onopen.
-        // When full, newest chunks are dropped: the first chunk carries the
-        // webm header, so it must never be evicted.
+      } else if (!ended && pendingChunks.length < MAX_BUFFERED_AUDIO_CHUNKS) {
         pendingChunks.push(buffer);
       }
       return;
     }
 
     if (msg.type === 'stop') {
-      // Ask Deepgram to flush remaining finals; the server closes the socket
-      // when it's done, which triggers our onclose → 'closed' message.
       if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: 'CloseStream' }));
+      } else if (socket && socket.readyState === WebSocket.CONNECTING) {
+        stopPending = true;
       } else {
         ended = true;
         cleanup();
@@ -177,14 +212,6 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
-// ===================================================================
-// PRERECORDED (batch) — used when the Live engine is selected but the
-// request is a whole clip (the popup records in batch mode). Same key, same
-// dictation tuning, no second provider to sign up for.
-// ===================================================================
-
-const DEEPGRAM_PRERECORDED_URL = 'https://api.deepgram.com/v1/listen';
-
 function base64ToBlob(base64, mimeType) {
   return new Blob([base64ToArrayBuffer(base64)], { type: mimeType || 'audio/wav' });
 }
@@ -192,7 +219,7 @@ function base64ToBlob(base64, mimeType) {
 async function transcribePrerecorded({ audioBase64, mimeType }) {
   const apiKey = await globalThis.TalkTypeStorage.getDeepgramApiKey();
   if (!apiKey) {
-    throw new Error('Missing Deepgram API key. Add it in the extension options first.');
+    throw new Error('Missing Deepgram API key. Add it in extension settings first.');
   }
   if (!audioBase64 || typeof audioBase64 !== 'string') {
     throw new Error('No audio received for transcription.');
@@ -202,7 +229,7 @@ async function transcribePrerecorded({ audioBase64, mimeType }) {
   const params = appendKeyterms(
     new URLSearchParams({
       model: 'nova-3',
-      language: 'en-US',
+      language: 'multi',
       smart_format: 'true',
       punctuate: 'true',
       numerals: 'true',
@@ -211,21 +238,30 @@ async function transcribePrerecorded({ audioBase64, mimeType }) {
     customVocabulary
   );
 
-  const response = await fetch(`${DEEPGRAM_PRERECORDED_URL}?${params.toString()}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Token ${apiKey}`,
-      'Content-Type': mimeType || 'audio/wav'
-    },
-    body: base64ToBlob(audioBase64, mimeType)
-  });
+  let response;
+  try {
+    response = await fetch(`${DEEPGRAM_PRERECORDED_URL}?${params.toString()}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Token ${apiKey}`,
+        'Content-Type': mimeType || 'audio/wav'
+      },
+      body: base64ToBlob(audioBase64, mimeType),
+      signal: AbortSignal.timeout(DEEPGRAM_TIMEOUT_MS)
+    });
+  } catch (err) {
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw new Error('Deepgram timed out. Check your connection and try again.');
+    }
+    throw new Error('Could not reach Deepgram. Check your connection and try again.');
+  }
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
       throw new Error('Deepgram rejected the API key. Check it in extension settings.');
     }
     if (response.status === 402) {
-      throw new Error('Deepgram says this key is out of credit.');
+      throw new Error('Deepgram reports this key is out of credit.');
     }
     if (response.status === 429) {
       throw new Error('Deepgram is rate-limiting this key right now. Try again in a moment.');
